@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Denizhan OS</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0a0a0a; --surf:#111; --surf2:#1a1a1a; --surf3:#222;
+  --border:#252525; --border2:#2e2e2e;
+  --y:#e8ff47; --b:#47c8ff; --o:#ff6b47; --g:#47ffb5;
+  --p:#c847ff; --gold:#ffd447; --red:#ff4747; --pink:#ff47c8;
+  --text:#f0f0f0; --m:#555; --m2:#333;
+  --nav:64px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;overflow:hidden}
+#app{display:flex;flex-direction:column;height:100%;max-width:480px;margin:0 auto;position:relative}
+#pages{flex:1;overflow-y:auto;overflow-x:hidden;padding-bottom:calc(var(--nav) + 8px)}
+#pages::-webkit-scrollbar{display:none}
+
+/* NAV */
+#nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;height:var(--nav);background:rgba(10,10,10,0.97);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-around;backdrop-filter:blur(12px);z-index:100;overflow-x:auto}
+#nav::-webkit-scrollbar{display:none}
+.nb{display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;padding:6px 8px;border-radius:10px;transition:all .15s;border:none;background:none;color:var(--m);font-family:'DM Mono',monospace;font-size:8px;letter-spacing:.3px;min-width:46px;flex-shrink:0}
+.nb .ni{font-size:18px;transition:transform .15s}
+.nb.active{color:var(--y)}
+.nb.active .ni{transform:scale(1.15)}
+
+/* PAGE */
+.page{display:none;padding:22px 14px 12px;animation:fi .2s ease}
+.page.active{display:block}
+@keyframes fi{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+
+/* HEADER */
+.ph{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+.pt{font-size:20px;font-weight:800;letter-spacing:-.5px}
+.ps{font-family:'DM Mono',monospace;font-size:10px;color:var(--m);margin-top:3px}
+.db{font-family:'DM Mono',monospace;font-size:10px;color:var(--y);background:rgba(232,255,71,.07);border:1px solid rgba(232,255,71,.18);padding:5px 9px;border-radius:6px;text-align:right;line-height:1.7}
+
+/* SECTION */
+.sec{margin-bottom:22px}
+.sl{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--m);text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.sl::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* CARD */
+.card{background:var(--surf);border:1px solid var(--border);border-radius:12px;padding:14px}
+.card+.card{margin-top:8px}
+
+/* STATS */
+.srow{display:grid;gap:8px}
+.s3{grid-template-columns:1fr 1fr 1fr}
+.s4{grid-template-columns:1fr 1fr 1fr 1fr}
+.s2{grid-template-columns:1fr 1fr}
+.sbox{background:var(--surf);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center}
+.sv{font-family:'DM Mono',monospace;font-size:20px;font-weight:500}
+.sl2{font-family:'DM Mono',monospace;font-size:9px;color:var(--m);margin-top:3px;letter-spacing:.5px}
+
+/* GOALS */
+.gg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.gc{background:var(--surf);border:1px solid var(--border);border-radius:12px;padding:12px 8px;text-align:center}
+.gi{font-size:18px;margin-bottom:5px}
+.gl{font-size:9px;color:var(--m);font-family:'DM Mono',monospace;margin-bottom:8px}
+.dots{display:flex;justify-content:center;gap:4px;flex-wrap:wrap}
+.dot{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--m2);cursor:pointer;transition:all .15s}
+.dot.y{background:var(--y);border-color:var(--y)}
+.dot.b{background:var(--b);border-color:var(--b)}
+.dot.o{background:var(--o);border-color:var(--o)}
+.dot.g{background:var(--g);border-color:var(--g)}
+.gcnt{font-family:'DM Mono',monospace;font-size:16px;font-weight:500;margin-top:6px}
+.gcnt span{color:var(--m);font-size:10px}
+.spills{display:flex;justify-content:center;gap:4px;margin-top:4px}
+.spill{font-family:'DM Mono',monospace;font-size:9px;padding:3px 5px;border-radius:4px;border:1px solid var(--border);color:var(--m);cursor:pointer;transition:all .15s}
+.spill.on{background:rgba(255,107,71,.15);border-color:var(--o);color:var(--o)}
+
+/* SU */
+.su-row{display:flex;gap:5px;align-items:center}
+.su-cup{font-size:20px;cursor:pointer;opacity:.2;transition:all .15s;user-select:none}
+.su-cup.on{opacity:1}
+.su-info{font-family:'DM Mono',monospace;font-size:11px;color:var(--m);margin-left:auto}
+.su-info span{color:var(--b)}
+
+/* CALENDAR */
+.ci{display:flex;align-items:center;gap:10px;background:var(--surf);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:6px}
+.ci.today{border-color:var(--y);background:rgba(232,255,71,.03)}
+.ci.past{opacity:.35}
+.ci.upcoming{border-color:rgba(71,200,255,.3)}
+.ci.review{border-color:rgba(71,255,181,.3)}
+.cd{font-family:'DM Mono',monospace;font-size:18px;font-weight:500;min-width:28px}
+.ci.today .cd{color:var(--y)}.ci.past .cd{color:var(--m)}.ci.upcoming .cd{color:var(--b)}.ci.review .cd{color:var(--g)}
+.ci-inf{flex:1}.ci-t{font-size:12px;font-weight:600;margin-bottom:1px}.ci-d{font-family:'DM Mono',monospace;font-size:9px;color:var(--m)}
+.badge{font-family:'DM Mono',monospace;font-size:8px;padding:2px 6px;border-radius:20px;white-space:nowrap}
+.by{background:rgba(232,255,71,.1);color:var(--y)}.bb{background:rgba(71,200,255,.1);color:var(--b)}
+.bo{background:rgba(255,107,71,.1);color:var(--o)}.bg-g{background:rgba(71,255,181,.1);color:var(--g)}
+.bd{background:rgba(80,80,80,.15);color:var(--m)}
+
+/* PROGRESS */
+.pi{background:var(--surf);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:8px}
+.ph2{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.pn{font-size:12px;font-weight:600}.pp{font-family:'DM Mono',monospace;font-size:11px;color:var(--m)}
+.pb{height:3px;background:var(--m2);border-radius:2px;overflow:hidden}
+.pf{height:100%;border-radius:2px;transition:width .35s}
+.ps2{font-family:'DM Mono',monospace;font-size:9px;color:var(--m);margin-top:5px}
+.pbtns{display:flex;gap:5px;margin-top:7px}
+.pbtn{font-family:'DM Mono',monospace;font-size:10px;background:var(--surf2);border:1px solid var(--border);color:var(--text);padding:3px 8px;border-radius:5px;cursor:pointer;transition:border-color .15s}
+.pbtn:hover{border-color:var(--m)}
+
+/* CHECKLIST */
+.cg{margin-bottom:12px}
+.cgt{font-family:'DM Mono',monospace;font-size:10px;color:var(--m);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px}
+.ci2{display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--surf);border:1px solid var(--border);border-radius:8px;cursor:pointer;user-select:none;transition:opacity .15s;margin-bottom:4px}
+.ci2.done{opacity:.4}
+.ci2.done .cb{background:var(--y);border-color:var(--y);color:#000}
+.ci2.done .ct{text-decoration:line-through;color:var(--m)}
+.cb{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--m2);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;transition:all .15s}
+.ct{font-size:12px;flex:1}.ctime{font-family:'DM Mono',monospace;font-size:9px;color:var(--m)}
+.woff{font-family:'DM Mono',monospace;font-size:10px;color:#2a2a2a;padding:6px 12px}
+.rbtn{font-family:'DM Mono',monospace;font-size:10px;color:var(--m);background:none;border:1px solid var(--border);padding:7px;border-radius:7px;cursor:pointer;width:100%;text-align:center;transition:all .15s;margin-top:4px}
+.rbtn:hover{border-color:var(--m);color:var(--text)}
+
+/* TABLE */
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{font-family:'DM Mono',monospace;font-size:8px;color:var(--m);text-transform:uppercase;letter-spacing:.8px;padding:7px 8px;text-align:left;border-bottom:1px solid var(--border)}
+.tbl td{font-size:11px;padding:9px 8px;border-bottom:1px solid rgba(37,37,37,.6);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:rgba(255,255,255,.015)}
+.tbl input,.tbl select{background:transparent;border:none;color:var(--text);font-family:'Syne',sans-serif;font-size:11px;width:100%;outline:none}
+.tbl input::placeholder{color:var(--m2)}
+
+/* ADD BTN */
+.abtn{font-family:'DM Mono',monospace;font-size:10px;color:var(--y);background:rgba(232,255,71,.06);border:1px solid rgba(232,255,71,.2);padding:8px;border-radius:8px;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:6px;width:100%;justify-content:center;margin-top:8px}
+.abtn:hover{background:rgba(232,255,71,.1)}
+
+/* TAG */
+.tag{display:inline-block;font-family:'DM Mono',monospace;font-size:8px;padding:2px 6px;border-radius:20px}
+
+/* MODAL */
+.mo{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:200;align-items:flex-end;justify-content:center}
+.mo.open{display:flex}
+.md{background:var(--surf);border:1px solid var(--border);border-radius:16px 16px 0 0;padding:22px 14px 40px;width:100%;max-width:480px;animation:su .25s ease;max-height:90vh;overflow-y:auto}
+@keyframes su{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.md::-webkit-scrollbar{display:none}
+.mt{font-size:15px;font-weight:700;margin-bottom:14px}
+.mc{float:right;background:none;border:none;color:var(--m);font-size:20px;cursor:pointer}
+.fg{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.fl{font-family:'DM Mono',monospace;font-size:9px;color:var(--m);letter-spacing:.5px}
+.fi{background:var(--surf2);border:1px solid var(--border);color:var(--text);font-family:'Syne',sans-serif;font-size:12px;padding:9px 12px;border-radius:8px;outline:none;width:100%;transition:border-color .15s}
+.fi:focus{border-color:var(--m)}.fi::placeholder{color:var(--m2)}
+.fg2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sbtn{font-family:'DM Mono',monospace;font-size:11px;background:var(--y);color:#000;border:none;padding:10px;border-radius:8px;cursor:pointer;font-weight:700;width:100%;margin-top:4px;transition:opacity .15s}
+.sbtn:hover{opacity:.85}
+
+/* STARS */
+.stars{display:flex;gap:4px;margin-top:6px}
+.star{font-size:24px;cursor:pointer;color:var(--m2);transition:color .1s}
+.star.on{color:var(--gold)}
+
+/* PRICE CARD */
+.pg{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.pc{background:var(--surf);border:1px solid var(--border);border-radius:10px;padding:11px}
+.pc.loading{opacity:.3}
+.psym{font-family:'DM Mono',monospace;font-size:9px;color:var(--m);margin-bottom:3px;letter-spacing:1px}
+.pval{font-family:'DM Mono',monospace;font-size:15px;font-weight:500}
+.pchg{font-family:'DM Mono',monospace;font-size:9px;margin-top:2px}
+.ptry{font-family:'DM Mono',monospace;font-size:8px;color:var(--m);margin-top:1px}
+.rfbtn{font-family:'DM Mono',monospace;font-size:9px;color:var(--m);background:none;border:1px solid var(--border);padding:6px 12px;border-radius:6px;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:5px;margin-top:8px;width:100%;justify-content:center}
+.rfbtn:hover{border-color:var(--m);color:var(--text)}
+.spin{display:inline-block;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* PNL ROW */
+.pr{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--border)}
+.pr:last-child{border-bottom:none}
+.pr-sym{font-size:13px;font-weight:700;min-width:48px}
+.pr-mid{flex:1}
+.pr-qty{font-family:'DM Mono',monospace;font-size:9px;color:var(--m)}
+.pr-val{text-align:right}
+.pr-cur{font-family:'DM Mono',monospace;font-size:12px;font-weight:500}
+.pr-pl{font-family:'DM Mono',monospace;font-size:9px;margin-top:1px}
+.pr-try{font-family:'DM Mono',monospace;font-size:8px;color:var(--m);margin-top:1px}
+
+/* PIE */
+#pie-canvas{display:block;margin:0 auto}
+#pie-legend{margin-top:12px;display:flex;flex-wrap:wrap;gap:7px}
+.pleg{display:flex;align-items:center;gap:4px;font-family:'DM Mono',monospace;font-size:9px}
+
+/* TAKSIT */
+.tr2{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--border)}
+.tr2:last-child{border-bottom:none}
+.tr2-name{flex:1;font-size:12px;font-weight:600}
+.tr2-sub{font-family:'DM Mono',monospace;font-size:9px;color:var(--m);margin-top:2px}
+.tr2-val{font-family:'DM Mono',monospace;font-size:12px;text-align:right}
+.tr2-rem{font-family:'DM Mono',monospace;font-size:9px;color:var(--m);margin-top:1px;text-align:right}
+
+/* KALORI */
+.kal-bar{display:flex;gap:6px;margin-bottom:12px}
+.kal-box{flex:1;background:var(--surf2);border:1px solid var(--border);border-radius:8px;padding:8px;text-align:center}
+.kal-val{font-family:'DM Mono',monospace;font-size:14px;font-weight:500}
+.kal-lbl{font-family:'DM Mono',monospace;font-size:8px;color:var(--m);margin-top:2px}
+.kal-prog{height:3px;background:var(--m2);border-radius:2px;overflow:hidden;margin-top:4px}
+.kal-fill{height:100%;border-radius:2px;transition:width .3s}
+
+/* GÜNLÜK GRID */
+.dg{display:grid;gap:4px}
+.dg-head{display:grid;grid-template-columns:32px repeat(9,1fr);gap:3px;margin-bottom:4px}
+.dgh{font-family:'DM Mono',monospace;font-size:7px;color:var(--m);text-align:center;padding:3px 0;line-height:1.3}
+.dg-row{display:grid;grid-template-columns:32px repeat(9,1fr);gap:3px;align-items:center}
+.dg-day{font-family:'DM Mono',monospace;font-size:10px;color:var(--m);text-align:center}
+.dg-cell{background:var(--surf2);border:1px solid var(--border);border-radius:4px;height:28px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s;font-size:12px}
+.dg-cell.done{background:rgba(71,255,181,.15);border-color:var(--g)}
+.dg-cell.today-col{border-color:var(--y)}
+
+/* DEL BTN */
+.del{font-size:12px;cursor:pointer;opacity:.25;transition:opacity .15s;background:none;border:none;padding:2px 4px;color:var(--text)}
+.del:hover{opacity:.7}
+
+/* GIDER BÜTÇE */
+.gb-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)}
+.gb-row:last-child{border-bottom:none}
+.gb-name{flex:1;font-size:12px}
+.gb-bar{width:80px;height:4px;background:var(--m2);border-radius:2px;overflow:hidden}
+.gb-fill{height:100%;border-radius:2px;transition:width .3s}
+/* SYNC */
+#sync-dot{width:8px;height:8px;border-radius:50%;background:var(--m);display:inline-block;margin-left:6px;flex-shrink:0;transition:background .3s;cursor:help}
+.sync-row{display:flex;align-items:center;justify-content:flex-end;margin-bottom:4px}
+.sync-lbl{font-family:'DM Mono',monospace;font-size:8px;color:var(--m);letter-spacing:.5px}
+/* SETUP BANNER */
+#setup-banner{background:rgba(232,255,71,.08);border:1px solid rgba(232,255,71,.25);border-radius:10px;padding:12px 14px;margin-bottom:14px;display:none}
+.setup-title{font-size:12px;font-weight:700;color:var(--y);margin-bottom:6px}
+.setup-sub{font-family:'DM Mono',monospace;font-size:9px;color:var(--m);line-height:1.6}
+.setup-close{float:right;background:none;border:none;color:var(--m);font-size:14px;cursor:pointer;margin-left:8px}
+.gb-val{font-family:'DM Mono',monospace;font-size:10px;text-align:right;min-width:60px}
+</style>
+</head>
+<body>
+<div id="app">
+<div id="pages">
+
+<!-- ══ ANA PANEL ══ -->
+<div class="page active" id="p-home">
+  <div id="setup-banner">
+    <button class="setup-close" onclick="document.getElementById('setup-banner').style.display='none'">✕</button>
+    <div class="setup-title">☁️ Supabase Sync Kurulumu</div>
+    <div class="setup-sub">
+      1. supabase.com → New Project aç<br>
+      2. SQL Editor'da: <code style="color:var(--y)">CREATE TABLE denizhan_os_data (user_id TEXT PRIMARY KEY, data JSONB, updated_at TIMESTAMPTZ);</code><br>
+      3. Settings → API'den URL ve anon key al<br>
+      4. Bu dosyada <code style="color:var(--y)">SUPABASE_URL_BURAYA</code> ve <code style="color:var(--y)">SUPABASE_ANON_KEY_BURAYA</code> kısımlarını değiştir<br>
+      5. GitHub'a push et → her cihazda senkronize
+    </div>
+  </div>
+  <div class="ph">
+    <div><div class="pt">DENIZHAN OS</div><div class="ps" id="h-sub"></div></div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+      <div class="db" id="h-date"></div>
+      <div style="display:flex;align-items:center;gap:4px"><span class="sync-lbl" id="sync-lbl">SYNC</span><div id="sync-dot" title="Bağlantı durumu"></div></div>
+    </div>
+  </div>
+  <div class="sec"><div class="sl">Aylık Hedefler</div>
+    <div class="gg">
+      <div class="gc"><div class="gi">🎬</div><div class="gl">FİLM</div><div class="dots" id="d-film"></div><div class="gcnt" id="c-film">0 <span>/ 4</span></div></div>
+      <div class="gc"><div class="gi">📖</div><div class="gl">KİTAP</div><div class="dots" id="d-kitap"></div><div class="gcnt" id="c-kitap">0 <span>/ 1</span></div></div>
+      <div class="gc"><div class="gi">🏋️</div><div class="gl">SPOR</div><div class="spills" id="sp-home"></div><div class="gcnt" id="c-spor">0 <span>/ 3</span></div></div>
+    </div>
+  </div>
+  <div class="sec"><div class="sl">Su Takibi</div>
+    <div class="card su-row">
+      <div class="su-cup" id="su0" onclick="tsu(0)">💧</div><div class="su-cup" id="su1" onclick="tsu(1)">💧</div>
+      <div class="su-cup" id="su2" onclick="tsu(2)">💧</div><div class="su-cup" id="su3" onclick="tsu(3)">💧</div>
+      <div class="su-cup" id="su4" onclick="tsu(4)">💧</div><div class="su-cup" id="su5" onclick="tsu(5)">💧</div>
+      <div class="su-info"><span id="su-txt">0</span> / 6</div>
+    </div>
+  </div>
+  <div class="sec"><div class="sl">Finansal Takvim</div><div id="cal"></div></div>
+  <div class="sec"><div class="sl">Günlük Rutin</div>
+    <div class="cg"><div class="cgt">☀️ Sabah</div><div id="l-sab"></div></div>
+    <div class="cg"><div class="cgt">🌙 Akşam</div><div id="l-aks"></div></div>
+    <div class="cg"><div class="cgt">📅 Haftasonu</div><div id="l-hs"></div></div>
+    <button class="rbtn" onclick="resetDay()">↺ Günü sıfırla</button>
+  </div>
+</div>
+
+<!-- ══ GÜNLÜK ══ -->
+<div class="page" id="p-gunluk">
+  <div class="ph"><div><div class="pt">GÜNLÜK</div><div class="ps">Rutin & Kalori Takibi</div></div></div>
+  <div class="sec"><div class="sl">Bu Ay — Rutin Takip Izgarası</div>
+    <div class="card" style="overflow-x:auto;padding:10px">
+      <div class="dg-head" id="dg-head"></div>
+      <div class="dg" id="dg-body"></div>
+    </div>
+  </div>
+  <div class="sec"><div class="sl">🍽️ Bugünkü Kalori</div>
+    <div class="card">
+      <div class="kal-bar" id="kal-bar"></div>
+      <table class="tbl"><thead><tr><th>ÖĞÜN</th><th>BESİN</th><th>KAL</th><th>P(g)</th><th>K(g)</th><th>Y(g)</th><th></th></tr></thead>
+      <tbody id="kal-body"></tbody></table>
+      <button class="abtn" onclick="om('kal-modal')">+ Öğün Ekle</button>
+    </div>
+  </div>
+  <div class="sec"><div class="sl">Geçmiş (Son 7 Gün)</div>
+    <div class="card"><table class="tbl"><thead><tr><th>TARİH</th><th>KAL</th><th>PROT</th><th>KARB</th><th>YAĞ</th></tr></thead>
+    <tbody id="kal-hist"></tbody></table></div>
+  </div>
+</div>
+
+<!-- ══ FİLMLER ══ -->
+<div class="page" id="p-film">
+  <div class="ph"><div><div class="pt">FİLMLER</div><div class="ps">Aylık hedef: 4</div></div><div class="db" id="fd"></div></div>
+  <div class="sec"><div class="sl">İstatistik</div>
+    <div class="srow s4"><div class="sbox"><div class="sv" id="fs-ay" style="color:var(--y)">0</div><div class="sl2">BU AY</div></div><div class="sbox"><div class="sv" id="fs-yil" style="color:var(--b)">0</div><div class="sl2">BU YIL</div></div><div class="sbox"><div class="sv" id="fs-top" style="color:var(--o)">0</div><div class="sl2">TOPLAM</div></div><div class="sbox"><div class="sv" id="fs-ort" style="color:var(--gold)">—</div><div class="sl2">ORT.★</div></div></div>
+  </div>
+  <div class="sec"><div class="sl">İzlenenler</div>
+    <div class="card"><table class="tbl"><thead><tr><th>#</th><th>FİLM</th><th>YÖN.</th><th>AY</th><th>★</th><th></th></tr></thead><tbody id="film-body"></tbody></table>
+    <button class="abtn" onclick="om('film-modal')">+ Film Ekle</button></div>
+  </div>
+</div>
+
+<!-- ══ KİTAPLAR ══ -->
+<div class="page" id="p-kitap">
+  <div class="ph"><div><div class="pt">KİTAPLAR</div><div class="ps">Aylık hedef: 1</div></div></div>
+  <div class="sec"><div class="sl">Şu An Okuduğum</div>
+    <div class="card" id="cur-card"><div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--m)">Henüz eklenmedi</div>
+    <button class="abtn" onclick="om('curbook-modal')" style="margin-top:8px">✏️ Güncelle</button></div>
+  </div>
+  <div class="sec"><div class="sl">İstatistik</div>
+    <div class="srow s4"><div class="sbox"><div class="sv" id="ks-ay" style="color:var(--y)">0</div><div class="sl2">BU AY</div></div><div class="sbox"><div class="sv" id="ks-yil" style="color:var(--b)">0</div><div class="sl2">BU YIL</div></div><div class="sbox"><div class="sv" id="ks-top" style="color:var(--o)">0</div><div class="sl2">TOPLAM</div></div><div class="sbox"><div class="sv" id="ks-ort" style="color:var(--gold)">—</div><div class="sl2">ORT.★</div></div></div>
+  </div>
+  <div class="sec"><div class="sl">Okunanlar</div>
+    <div class="card"><table class="tbl"><thead><tr><th>#</th><th>KİTAP</th><th>YAZAR</th><th>AY</th><th>★</th><th></th></tr></thead><tbody id="kitap-body"></tbody></table>
+    <button class="abtn" onclick="om('kitap-modal')">+ Kitap Ekle</button></div>
+  </div>
+</div>
+
+<!-- ══ KARİYER ══ -->
+<div class="page" id="p-kariyer">
+  <div class="ph"><div><div class="pt">KARİYER</div><div class="ps">CIPS · IELTS · MBA · SAP · Excel · Power BI · DGS</div></div></div>
+  <div class="sec"><div class="sl">Öğrenme İlerlemesi</div><div id="learn-list"></div></div>
+  <div class="sec"><div class="sl">Çalışma Günlüğü</div>
+    <div class="card">
+      <div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--m);margin-bottom:8px">Toplam: <span id="study-total" style="color:var(--y)">0</span> dk bu ay</div>
+      <table class="tbl"><thead><tr><th>TARİH</th><th>ALAN</th><th>SÜRE</th><th>KONU</th><th></th></tr></thead><tbody id="study-body"></tbody></table>
+      <button class="abtn" onclick="om('study-modal')">+ Çalışma Ekle</button>
+    </div>
+  </div>
+  <div class="sec"><div class="sl">CIPS Level 4</div>
+    <div class="card" id="cips-card"></div>
+  </div>
+  <div class="sec"><div class="sl">Kariyer Hedefleri</div>
+    <div class="card"><div id="goals-list"></div><button class="abtn" onclick="om('goal-modal')">+ Hedef Ekle</button></div>
+  </div>
+</div>
+
+<!-- ══ SPOR ══ -->
+<div class="page" id="p-spor">
+  <div class="ph"><div><div class="pt">SPOR</div><div class="ps">Pzt / Çar / Cum · Brachial plexus adaptasyonu</div></div></div>
+  <div class="sec">
+    <div style="background:rgba(255,107,71,.08);border:1px solid rgba(255,107,71,.3);border-radius:8px;padding:8px 12px;font-family:'DM Mono',monospace;font-size:9px;color:var(--o);margin-bottom:12px">⚠️ Sağ tarafta overhead press yok · Ağır yük yok · Tek kol hareketlerde sol önde</div>
+    <div class="srow s4"><div class="sbox"><div class="sv" id="sp-w" style="color:var(--o)">0</div><div class="sl2">HAFTA</div></div><div class="sbox"><div class="sv" id="sp-m" style="color:var(--y)">0</div><div class="sl2">AY</div></div><div class="sbox"><div class="sv" id="sp-y" style="color:var(--b)">0</div><div class="sl2">YIL</div></div><div class="sbox"><div class="sv" id="sp-t" style="color:var(--g)">0</div><div class="sl2">TOPLAM</div></div></div>
+  </div>
+  <div class="sec"><div class="sl">Bu Hafta Günleri</div>
+    <div class="card"><div class="spills" id="sp-page" style="justify-content:flex-start;gap:8px"></div></div>
+  </div>
+  <div class="sec"><div class="sl">Antrenman Günlüğü</div>
+    <div id="workout-log"></div>
+    <button class="abtn" onclick="om('workout-modal')">+ Antrenman Ekle</button>
+  </div>
+  <div class="sec"><div class="sl">3 Günlük Program</div>
+    <div class="card" id="plan-card"></div>
+  </div>
+</div>
+
+<!-- ══ YATIRIM ══ -->
+<div class="page" id="p-yatirim">
+  <div class="ph"><div><div class="pt">YATIRIM</div><div class="ps">Portföy & Giderler</div></div><div class="db" id="yd"></div></div>
+  <div class="sec"><div class="sl">Canlı Fiyatlar</div>
+    <div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--m);margin-bottom:8px">
+      USD/TRY: <span id="usdtry" style="color:var(--y)">—</span>
+      <span style="margin-left:10px">Son: <span id="price-time">—</span></span>
+    </div>
+    <div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--m);margin-bottom:6px">KRİPTO</div>
+    <div class="pg" id="crypto-g">
+      <div class="pc loading" id="pc-BTC"><div class="psym">BTC</div><div class="pval">—</div><div class="pchg">—</div></div>
+      <div class="pc loading" id="pc-ETH"><div class="psym">ETH</div><div class="pval">—</div><div class="pchg">—</div></div>
+      <div class="pc loading" id="pc-SOL"><div class="psym">SOL</div><div class="pval">—</div><div class="pchg">—</div></div>
+    </div>
+    <div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--m);margin:10px 0 6px">ABD ETF</div>
+    <div class="pg" id="etf-g">
+      <div class="pc loading" id="pc-VOO"><div class="psym">VOO</div><div class="pval">—</div><div class="pchg">—</div></div>
+      <div class="pc loading" id="pc-QQQM"><div class="psym">QQQM</div><div class="pval">—</div><div class="pchg">—</div></div>
+      <div class="pc loading" id="pc-JEPQ"><div class="psym">JEPQ</div><div class="pval">—</div><div class="pchg">—</div></div>
+      <div class="pc loading" id="pc-SCHD"><div class="psym">SCHD</div><div class="pval">—</div><div class="pchg">—</div></div>
+    </div>
+    <button class="rfbtn" onclick="fetchPrices(true)"><span id="rf-icon">↻</span> Güncelle</button>
+  </div>
+  <div class="sec"><div class="sl">Portföy Özeti</div>
+    <div class="srow s3">
+      <div class="sbox"><div class="sv" id="inv-total" style="font-size:14px">—</div><div class="sl2">DEĞER</div><div id="inv-pnl" style="display:none;margin-top:3px"></div></div>
+      <div class="sbox"><div class="sv" id="inv-cnt">—</div><div class="sl2">POZİSYON</div></div>
+      <div class="sbox"><div class="sv" id="inv-try" style="font-size:14px">—</div><div class="sl2">USD/TRY</div></div>
+    </div>
+  </div>
+  <div class="sec"><div class="sl">Dağılım</div>
+    <div class="card" id="pie-card" style="display:none">
+      <canvas id="pie-canvas" width="260" height="260"></canvas>
+      <div id="pie-legend"></div>
+    </div>
+    <div id="pie-empty" style="font-family:'DM Mono',monospace;font-size:10px;color:var(--m)">Pozisyon ekleyince grafik oluşur</div>
+  </div>
+  <div class="sec"><div class="sl">Portföy</div>
+    <div class="card"><div id="inv-list"></div><button class="abtn" onclick="om('inv-modal')">+ Pozisyon Ekle</button></div>
+  </div>
+  <div class="sec"><div class="sl">Aylık Harcamalar</div>
+    <div class="card"><table class="tbl"><thead><tr><th>TARİH</th><th>KATEGORİ</th><th>AÇIKLAMA</th><th>₺</th><th></th></tr></thead><tbody id="exp-body"></tbody></table>
+    <button class="abtn" onclick="om('exp-modal')">+ Harcama Ekle</button></div>
+  </div>
+</div>
+
+<!-- ══ TAKSİT ══ -->
+<div class="page" id="p-taksit">
+  <div class="ph"><div><div class="pt">TAKSİT & KREDİ</div><div class="ps">Akbank · İşbank · Enpara · DenizBank</div></div></div>
+  <div class="sec"><div class="sl">Toplam Yük</div>
+    <div class="srow s2">
+      <div class="sbox"><div class="sv" id="tak-total" style="color:var(--o)">—</div><div class="sl2">TOPLAM KALAN ₺</div></div>
+      <div class="sbox"><div class="sv" id="tak-monthly" style="color:var(--y)">—</div><div class="sl2">AYLIK ÖDEMİ ₺</div></div>
+    </div>
+  </div>
+  <div class="sec"><div class="sl">Taksitler & Krediler</div>
+    <div class="card"><div id="tak-list"></div><button class="abtn" onclick="om('tak-modal')">+ Taksit / Kredi Ekle</button></div>
+  </div>
+  <div class="sec"><div class="sl">Ödeme Takvimi</div><div id="tak-cal"></div></div>
+</div>
+
+<!-- ══ AY DEĞERLENDİRME ══ -->
+<div class="page" id="p-review">
+  <div class="ph"><div><div class="pt">AY DEĞERLENDİRME</div><div class="ps" id="review-month"></div></div></div>
+  <div class="sec"><div class="sl">Otomatik Özet</div><div id="review-auto"></div></div>
+  <div class="sec"><div class="sl">Notlar</div>
+    <div id="review-notes"></div>
+    <button class="abtn" style="margin-top:0" onclick="saveReview()">💾 Kaydet</button>
+  </div>
+  <div class="sec"><div class="sl">Geçmiş Aylar</div>
+    <div class="card"><div id="review-hist"></div></div>
+  </div>
+</div>
+
+</div><!-- /pages -->
+
+<!-- NAV -->
+<nav id="nav">
+  <button class="nb active" onclick="gt('home',this)"><span class="ni">🏠</span>Ana</button>
+  <button class="nb" onclick="gt('gunluk',this)"><span class="ni">📅</span>Günlük</button>
+  <button class="nb" onclick="gt('film',this)"><span class="ni">🎬</span>Film</button>
+  <button class="nb" onclick="gt('kitap',this)"><span class="ni">📖</span>Kitap</button>
+  <button class="nb" onclick="gt('kariyer',this)"><span class="ni">🎯</span>Kariyer</button>
+  <button class="nb" onclick="gt('spor',this)"><span class="ni">🏋️</span>Spor</button>
+  <button class="nb" onclick="gt('yatirim',this)"><span class="ni">💰</span>Yatırım</button>
+  <button class="nb" onclick="gt('taksit',this)"><span class="ni">💳</span>Taksit</button>
+  <button class="nb" onclick="gt('review',this)"><span class="ni">📋</span>Ay</button>
+</nav>
+</div>
+
+<!-- MODALS -->
+<div class="mo" id="film-modal"><div class="md"><button class="mc" onclick="cm('film-modal')">✕</button><div class="mt">Film Ekle</div>
+  <div class="fg"><div class="fl">FİLM ADI</div><input class="fi" id="f-name" placeholder="Film adı"></div>
+  <div class="fg2">
+    <div class="fg"><div class="fl">YÖNETMENİ</div><input class="fi" id="f-dir" placeholder="Yönetmen"></div>
+    <div class="fg"><div class="fl">YIL</div><input class="fi" id="f-year" type="number" placeholder="2024"></div>
+  </div>
+  <div class="fg2">
+    <div class="fg"><div class="fl">TÜR</div><select class="fi" id="f-genre"><option>Drama</option><option>Aksiyon</option><option>Gerilim</option><option>Korku</option><option>Komedi</option><option>Bilim Kurgu</option><option>Belgesel</option><option>Diğer</option></select></div>
+    <div class="fg"><div class="fl">İZLENDİ (AY)</div><input class="fi" id="f-month" type="month"></div>
+  </div>
+  <div class="fg"><div class="fl">PUAN (1-5)</div><div class="stars" id="f-stars-c" data-input="f-rating"></div><input type="hidden" id="f-rating" value="0"></div>
+  <button class="sbtn" onclick="saveFilm()">Kaydet</button>
+</div></div>
+
+<div class="mo" id="kitap-modal"><div class="md"><button class="mc" onclick="cm('kitap-modal')">✕</button><div class="mt">Kitap Ekle</div>
+  <div class="fg"><div class="fl">KİTAP ADI</div><input class="fi" id="k-name" placeholder="Kitap adı"></div>
+  <div class="fg"><div class="fl">YAZAR</div><input class="fi" id="k-author" placeholder="Yazar"></div>
+  <div class="fg2">
+    <div class="fg"><div class="fl">KATEGORİ</div><select class="fi" id="k-cat"><option>Roman</option><option>Kişisel Gelişim</option><option>İş/Finans</option><option>Tarih</option><option>Felsefe</option><option>Diğer</option></select></div>
+    <div class="fg"><div class="fl">BİTİRİLDİ (AY)</div><input class="fi" id="k-month" type="month"></div>
+  </div>
+  <div class="fg"><div class="fl">PUAN (1-5)</div><div class="stars" id="k-stars-c" data-input="k-rating"></div><input type="hidden" id="k-rating" value="0"></div>
+  <button class="sbtn" onclick="saveKitap()">Kaydet</button>
+</div></div>
+
+<div class="mo" id="curbook-modal"><div class="md"><button class="mc" onclick="cm('curbook-modal')">✕</button><div class="mt">Şu An Okuduğum</div>
+  <div class="fg"><div class="fl">KİTAP ADI</div><input class="fi" id="cb-name" placeholder="Kitap adı"></div>
+  <div class="fg"><div class="fl">YAZAR</div><input class="fi" id="cb-author" placeholder="Yazar"></div>
+  <div class="fg2">
+    <div class="fg"><div class="fl">SAYFA</div><input class="fi" id="cb-page" type="number" placeholder="127"></div>
+    <div class="fg"><div class="fl">TOPLAM</div><input class="fi" id="cb-total" type="number" placeholder="320"></div>
+  </div>
+  <button class="sbtn" onclick="saveCurBook()">Kaydet</button>
+</div></div>
+
+<div class="mo" id="study-modal"><div class="md"><button class="mc" onclick="cm('study-modal')">✕</button><div class="mt">Çalışma Ekle</div>
+  <div class="fg2">
+    <div class="fg"><div class="fl">TARİH</div><input class="fi" id="st-date" type="date"></div>
+    <div class="fg"><div class="fl">ALAN</div><select class="fi" id="st-area"><option>Excel</option><option>Power Query</option><option>Power BI</option><option>SAP</option><option>İngilizce</option><option>DGS</option><option>CIPS</option><option>MBA Hazırlık</option></select></div>
+  </div>
+  <div class="fg2">
+    <div class="fg"><div class="fl">SÜRE (dk)</div><input class="fi" id="st-dur" type="number" placeholder="60"></div>
+    <div class="fg"><div class="fl">KONU</div><input class="fi" id="st-topic" placeholder="Ne çalıştım?"></div>
+  </div>
+  <button class="sbtn" onclick="saveStudy()">Kaydet</button>
+</div></div>
+
+<div class="mo" id="goal-modal"><div class="md"><button class="mc" onclick="cm('goal-modal')">✕</button><div class="mt">Kariyer Hedefi Ekle</div>
+  <div class="fg"><div class="fl">HEDEF</div><input class="fi" id="cg-title" placeholder="Örn: SAP MM kursu tamamla"></div>
+  <div class="fg2">
+    <div class="fg"><div class="fl">HEDEF TARİH</div><input class="fi" id="cg-date" type="month"></div>
+    <div class="fg"><div class="fl">ÖNCELİK</div><select class="fi" id="cg-pri"><option>Yüksek</option><option>Orta</option><option>Düşük</option></select></div>
+  </div>
+  <button class="sbtn" onclick="saveGoal()">Kaydet</button>
+</div></div>
+
+<div class="mo" id="workout-modal"><div class="md"><button class="mc" onclick="cm('workout-modal')">✕</button><div class="mt">Antrenman Ekle</div>
+  <div class="fg2">
+    <div class="fg"><div class="fl">TARİH</div><input class="fi" id="w-date" type="date"></div>
+    <div class="fg"><div class="fl">TİP</div><select class="fi" id="w-type"><option>Üst Vücut</option><option>Alt Vücut</option><option>Full Body</option><option>Kardiyo</option><option>Mobilite</option></select></div>
+  </div>
+  <div class="fg2">
+    <div class="fg"><div class="fl">SÜRE (dk)</div><input class="fi" id="w-dur" type="number" placeholder="60"></div>
+    <div class="fg"><div class="fl">NOT</div><input class="fi" id="w-note" placeholder="Nasıldı?"></div>
+  </div>
+  <button class="sbtn" onclick="saveWorkout()">Kaydet</button>
+</div></div>
+
+<div class="mo" id="inv-modal"><div class="md"><button class="mc" onclick="cm('inv-modal')">✕</button><div class="mt">Pozisyon Ekle</div>
+  <div class="fg2">
+    <div class="fg"><div class="fl">SEMBOL</div><input class="fi" id="iv-sym" placeholder="VOO / BTC"></div>
+    <div class="fg"><div class="fl">TİP</div><select class="fi" id="iv-type"><option>ETF</option><option>Kripto</option><option>Hisse</option><option>Fon</option></select></div>
+  </div>
+  <div class="fg2">
+    <div class="fg"><div class="fl">ADET</div><input class="fi" id="iv-qty" type="number" step="any" placeholder="0.5"></div>
+    <div class="fg"><div class="fl">ORT.MALİYET ($)</div><input class="fi" id="iv-cost" type="number" step="any" placeholder="480"></div>
+  </div>
+  <div class="fg2">
+    <div class="fg"><div class="fl">ALIŞ AYI</div><input class="fi" id="iv-date" type="month"></div>
+    <div class="fg"><div class="fl">NOT</div><input class="fi" id="iv-note" placeholder="Opsiyonel"></div>
+  </div>
+  <button class="sbtn" onclick="saveInv()">Kaydet</button>
+</div></div>
+
+<div class="mo" id="exp-modal"><div class="md"><button class="mc" onclick="cm('exp-modal')">✕</button><div class="mt">Harcama Ekle</div>
+  <div class="fg2">
+    <div class="fg"><div class="fl">TARİH</div><input class="fi" id="ex-date" type="date"></div>
+    <div class="fg"><div class="fl">KATEGORİ</div><select class="fi" id="ex-cat"><option>Yiyecek</option><option>Ulaşım</option><option>Giyim</option><option>Eğlence</option><option>Sağlık</option><option>Kitap/Kurs</option><option>Abonelik</option><option>Diğer</option></select></div>
+  </div>
+  <div class="fg2">
+    <div class="fg"><div class="fl">AÇIKLAMA</div><input class="fi" id="ex-desc" placeholder="Ne harcandı?"></div>
+    <div class="fg"><div class="fl">TUTAR (₺)</div><input class="fi" id="ex-amt" type="number" placeholder="0"></div>
+  </div>
+  <button class="sbtn" onclick="saveExp()">Kaydet</button>
+</div></div>
+
+<div class="mo" id="tak-modal"><div class="md"><button class="mc" onclick="cm('tak-modal')">✕</button><div class="mt">Taksit / Kredi Ekle</div>
+  <div class="fg"><div class="fl">AÇIKLAMA</div><input class="fi" id="tk-desc" placeholder="Örn: MacBook Pro taksiti"></div>
+  <div class="fg2">
+    <div class="fg"><div class="fl">BANKA</div><select class="fi" id="tk-bank"><option>Akbank</option><option>İşbank</option><option>Enpara</option><option>DenizBank</option></select></div>
+    <div class="fg"><div class="fl">TÜR</div><select class="fi" id="tk-type"><option>Taksit</option><option>Kredi</option></select></div>
+  </div>
+  <div class="fg2">
+    <div class="fg"><div class="fl">AYLIK (₺)</div><input class="fi" id="tk-monthly" type="number" placeholder="500"></div>
+    <div class="fg"><div class="fl">KALAN AY</div><input class="fi" id="tk-rem" type="number" placeholder="12"></div>
+  </div>
+  <button class="sbtn" onclick="saveTak()">Kaydet</button>
+</div></div>
+
+<div class="mo" id="kal-modal"><div class="md"><button class="mc" onclick="cm('kal-modal')">✕</button><div class="mt">Öğün Ekle</div>
+  <div class="fg2">
+    <div class="fg"><div class="fl">ÖĞÜN</div><select class="fi" id="kl-meal"><option>Sabah</option><option>Öğle</option><option>Akşam</option><option>Ara Öğün</option></select></div>
+    <div class="fg"><div class="fl">BESİN</div><input class="fi" id="kl-food" placeholder="Yumurta, peynir..."></div>
+  </div>
+  <div class="fg2">
+    <div class="fg"><div class="fl">KALORİ</div><input class="fi" id="kl-cal" type="number" placeholder="300"></div>
+    <div class="fg"><div class="fl">PROTEİN (g)</div><input class="fi" id="kl-p" type="number" placeholder="20"></div>
+  </div>
+  <div class="fg2">
+    <div class="fg"><div class="fl">KARB (g)</div><input class="fi" id="kl-c" type="number" placeholder="30"></div>
+    <div class="fg"><div class="fl">YAĞ (g)</div><input class="fi" id="kl-f" type="number" placeholder="10"></div>
+  </div>
+  <button class="sbtn" onclick="saveKal()">Kaydet</button>
+</div></div>
+
+<script>
+// ══ STATE ══════════════════════════════════════════════════
+// ══ SUPABASE CONFIG ════════════════════════════════════════
+// !! Aşağıya kendi Supabase URL ve Anon Key'ini gir !!
+const SUPA_URL  = 'https://bjfrrdyzzqaynoujnpym.supabase.co';
+const SUPA_KEY  = 'sb_publishable_5iCiXG1MeoE-sJG8r45Wow_kVEhZ_49';
+const USER_ID   = 'denizhan'; // sabit kullanıcı ID
+const SUPA_TABLE = 'denizhan_os_data';
+
+let supa = null;
+try {
+  supa = window.supabase.createClient(SUPA_URL, SUPA_KEY);
+} catch(e) { console.warn('Supabase bağlantısı kurulamadı:', e); }
+
+// Sync durumu göstergesi
+function showSync(state) {
+  const el = document.getElementById('sync-dot');
+  if (!el) return;
+  const states = {
+    saving:  { color: 'var(--gold)', title: 'Kaydediliyor...' },
+    saved:   { color: 'var(--g)',    title: 'Senkronize' },
+    offline: { color: 'var(--m)',    title: 'Çevrimdışı (local)' },
+    error:   { color: 'var(--o)',    title: 'Sync hatası' },
+  };
+  const s = states[state] || states.offline;
+  el.style.background = s.color;
+  el.title = s.title;
+}
+
+// ══ STATE ══════════════════════════════════════════════════
+const KEY = 'dos_ultra_v1';
+const T = new Date();
+const tStr = T.toISOString().slice(0,10);
+const mStr = tStr.slice(0,7);
+const yStr = tStr.slice(0,4);
+const DAYS = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+const MONTHS = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+
+function def() {
+  return {
+    film:0, kitap:0, su:0,
+    sportDays:{}, workouts:[],
+    learning:{excel:20,powerquery:5,powerbi:5,sap:0,ielts:30,dgs:10,cips:5,mba:0},
+    checklist:{}, lastReset:null,
+    films:[], books:[], curBook:null,
+    studyLog:[], careerGoals:[],
+    investments:[], expenses:[],
+    taksitler:[],
+    kalori:{},
+    dailyGrid:{},
+    reviews:{},
+    cipsModules:[
+      {name:"Module 1 — Sourcing & Supply Chain",format:"Objective Response",done:false},
+      {name:"Module 2 — Procurement Operations",format:"Objective Response",done:false},
+      {name:"Module 3 — Commercial Contracting",format:"Constructed Response",done:false},
+      {name:"Module 4 — Category Management",format:"Constructed Response",done:false},
+    ]
+  };
+}
+
+function load() {
+  try { const r=localStorage.getItem(KEY); if(r) return {...def(),...JSON.parse(r)}; } catch(e) {}
+  return def();
+}
+
+// Debounce — art arda değişiklikleri birleştir, 1.5sn sonra gönder
+let syncTimer = null;
+function save() {
+  localStorage.setItem(KEY, JSON.stringify(S));
+  showSync('saving');
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(pushToSupabase, 1500);
+}
+
+async function pushToSupabase() {
+  if (!supa) { showSync('offline'); return; }
+  try {
+    const { error } = await supa
+      .from(SUPA_TABLE)
+      .upsert({ user_id: USER_ID, data: S, updated_at: new Date().toISOString() });
+    if (error) throw error;
+    showSync('saved');
+  } catch(e) {
+    console.warn('Supabase push hatası:', e);
+    showSync('error');
+  }
+}
+
+async function pullFromSupabase() {
+  if (!supa) { showSync('offline'); return; }
+  try {
+    const { data, error } = await supa
+      .from(SUPA_TABLE)
+      .select('data, updated_at')
+      .eq('user_id', USER_ID)
+      .single();
+    if (error && error.code !== 'PGRST116') throw error; // PGRST116 = not found
+    if (!data) { showSync('offline'); return; }
+
+    // Karşılaştır — hangisi daha yeni?
+    const localRaw = localStorage.getItem(KEY);
+    const localData = localRaw ? JSON.parse(localRaw) : null;
+    const remoteTime = new Date(data.updated_at).getTime();
+    const localTime  = localData?._savedAt ? new Date(localData._savedAt).getTime() : 0;
+
+    if (remoteTime > localTime) {
+      // Supabase daha yeni → local'i güncelle
+      S = { ...def(), ...data.data };
+      localStorage.setItem(KEY, JSON.stringify(S));
+      console.log('Supabase'den yüklendi');
+    }
+    showSync('saved');
+  } catch(e) {
+    console.warn('Supabase pull hatası:', e);
+    showSync('error');
+  }
+}
+
+let S = load();
+let liveP = {}, usdTry = null;
+
+if(S.lastReset !== tStr) { S.checklist={}; S.su=0; S.lastReset=tStr; save(); }
+
+// Sayfa açılınca Supabase'den çek
+pullFromSupabase().then(() => {
+  renderGoals();
+  renderSu();
+});
+
+// Setup banner — Supabase henüz kurulmadıysa göster
+// Supabase kurulu — banner gösterme
+showSync('saved');
+
+// ══ NAV ════════════════════════════════════════════════════
+function gt(id,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('active'));
+  document.getElementById('p-'+id).classList.add('active');
+  btn.classList.add('active');
+  document.getElementById('pages').scrollTop=0;
+  const renders={film:renderFilm,kitap:renderKitap,kariyer:renderKariyer,spor:renderSpor,yatirim:()=>{renderYatirim();fetchPrices();},taksit:renderTaksit,review:renderReview,gunluk:renderGunluk};
+  if(renders[id]) renders[id]();
+}
+
+// ══ HEADER ═════════════════════════════════════════════════
+document.getElementById('h-date').innerHTML=`${T.getDate()} ${MONTHS[T.getMonth()]}<br>${T.getFullYear()}`;
+document.getElementById('h-sub').textContent=DAYS[T.getDay()].toUpperCase()+' — HAYAT PANELİ';
+['fd','yd'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=`${T.getDate()} ${MONTHS[T.getMonth()]}<br>${T.getFullYear()}`;});
+const rm=document.getElementById('review-month');if(rm)rm.textContent=MONTHS[T.getMonth()].toUpperCase()+' '+T.getFullYear();
+
+// ══ MODAL ══════════════════════════════════════════════════
+function om(id){
+  const today=tStr,month=mStr;
+  const defaults={
+    'study-modal':()=>{const d=document.getElementById('st-date');if(!d.value)d.value=today;},
+    'workout-modal':()=>{const d=document.getElementById('w-date');if(!d.value)d.value=today;},
+    'inv-modal':()=>{const d=document.getElementById('iv-date');if(!d.value)d.value=month;},
+    'film-modal':()=>{const d=document.getElementById('f-month');if(!d.value)d.value=month;buildStars('f-stars-c','f-rating');},
+    'kitap-modal':()=>{const d=document.getElementById('k-month');if(!d.value)d.value=month;buildStars('k-stars-c','k-rating');},
+    'exp-modal':()=>{const d=document.getElementById('ex-date');if(!d.value)d.value=today;},
+    'kal-modal':()=>{},
+    'curbook-modal':()=>{if(S.curBook){document.getElementById('cb-name').value=S.curBook.name||'';document.getElementById('cb-author').value=S.curBook.author||'';document.getElementById('cb-page').value=S.curBook.page||'';document.getElementById('cb-total').value=S.curBook.total||'';}},
+  };
+  if(defaults[id]) defaults[id]();
+  document.getElementById(id).classList.add('open');
+}
+function cm(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.mo').forEach(el=>el.addEventListener('click',e=>{if(e.target===el)el.classList.remove('open');}));
+
+// ══ STARS ══════════════════════════════════════════════════
+function buildStars(containerId,inputId,cur=0){
+  const el=document.getElementById(containerId);if(!el)return;
+  el.innerHTML='';
+  for(let i=1;i<=5;i++){
+    const s=document.createElement('span');
+    s.className='star'+(i<=cur?' on':'');s.textContent='★';
+    s.onmouseenter=()=>el.querySelectorAll('.star').forEach((x,j)=>{x.className='star'+(j<i?' on':'');});
+    s.onmouseleave=()=>{const v=Number(document.getElementById(inputId).value)||0;el.querySelectorAll('.star').forEach((x,j)=>{x.className='star'+(j<v?' on':'');});};
+    s.onclick=()=>{document.getElementById(inputId).value=i;el.querySelectorAll('.star').forEach((x,j)=>{x.className='star'+(j<i?' on':'');});};
+    el.appendChild(s);
+  }
+}
+
+// ══ GOALS (HOME) ═══════════════════════════════════════════
+function renderDots(id,total,done,cls){
+  const el=document.getElementById(id);if(!el)return;el.innerHTML='';
+  for(let i=0;i<total;i++){
+    const d=document.createElement('div');
+    d.className='dot'+(i<done?' '+cls:'');
+    d.onclick=()=>{const k=id.replace('d-','');S[k]=(i<done)?i:i+1;save();renderGoals();};
+    el.appendChild(d);
+  }
+}
+function renderSportPills(elId){
+  const el=document.getElementById(elId);if(!el)return;el.innerHTML='';
+  const ps=[{k:'pzt',l:'PAZ'},{k:'car',l:'ÇAR'},{k:'cum',l:'CUM'}];
+  let done=0;
+  ps.forEach(p=>{
+    const key=p.k+'_'+mStr,on=!!S.sportDays[key];if(on)done++;
+    const d=document.createElement('div');d.className='spill'+(on?' on':'');d.textContent=p.l;
+    d.onclick=()=>{S.sportDays[key]=!S.sportDays[key];save();renderGoals();renderSpor();};
+    el.appendChild(d);
+  });
+  return done;
+}
+function renderGoals(){
+  renderDots('d-film',4,S.film,'y');document.getElementById('c-film').innerHTML=`${S.film} <span>/ 4</span>`;
+  renderDots('d-kitap',1,S.kitap,'b');document.getElementById('c-kitap').innerHTML=`${S.kitap} <span>/ 1</span>`;
+  const done=renderSportPills('sp-home');document.getElementById('c-spor').innerHTML=`${done} <span>/ 3</span>`;
+}
+renderGoals();
+
+// ══ SU ═════════════════════════════════════════════════════
+function renderSu(){for(let i=0;i<6;i++)document.getElementById('su'+i).className='su-cup'+(i<S.su?' on':'');document.getElementById('su-txt').textContent=S.su;}
+function tsu(i){S.su=(S.su===i+1)?i:i+1;save();renderSu();}
+renderSu();
+
+// ══ CALENDAR ═══════════════════════════════════════════════
+const calEvents=[
+  {day:10,title:'Yatırım',desc:'Aylık yatırım transferi',badge:'YATIRIM',bc:'by'},
+  {day:11,title:'Ekstreler',desc:'DenizBank + İşbank ekstresi',badge:'EKSTRE',bc:'bb'},
+  {day:17,title:'Akbank Ekstresi',desc:'Akbank kredi kartı ekstresi',badge:'EKSTRE',bc:'bb'},
+  {day:21,title:'Kart Ödemesi',desc:'İşbank + DenizBank ödeme',badge:'ÖDEME',bc:'bo'},
+  {day:27,title:'Akbank Ödemesi',desc:'Akbank kredi kartı ödemesi',badge:'ÖDEME',bc:'bo'},
+  {day:31,title:'Ay Değerlendirme',desc:'Dosyala · Sıfırla · Planla',badge:'REVIEW',bc:'bg-g'},
+];
+const dom=T.getDate();
+calEvents.forEach(ev=>{
+  const div=document.createElement('div');
+  let cls='ci';
+  if(ev.day===dom)cls+=' today';else if(ev.day<dom)cls+=' past';else if(ev.day===31)cls+=' review';else cls+=' upcoming';
+  const bc=ev.day<dom?'bd':ev.bc,bt=ev.day<dom?'TAMAM':ev.badge;
+  div.className=cls;
+  div.innerHTML=`<div class="cd">${String(ev.day).padStart(2,'0')}</div><div class="ci-inf"><div class="ci-t">${ev.title}</div><div class="ci-d">${ev.desc}</div></div><div class="badge ${bc}">${bt}</div>`;
+  document.getElementById('cal').appendChild(div);
+});
+
+// ══ CHECKLIST ══════════════════════════════════════════════
+const routines={
+  sab:[{k:'m1',t:'3L su hedefini başlat',tm:''},{k:'m2',t:'Günlük planı gözden geçir',tm:''}],
+  aks:[{k:'e1',t:'3L su tamamlandı',tm:''},{k:'e2',t:'Sebium ile yüz yıkama',tm:'22:00'},{k:'e3',t:'Diş fırçalama',tm:'22:00'},{k:'e4',t:'💊 İlaç (B2 + Magnezyum)',tm:'22:30'},{k:'e5',t:'Yarının planını yap',tm:''}],
+  hs:[{k:'w1',t:'Genel bakım / tıraş',tm:''},{k:'w2',t:'Oda toplama',tm:''},{k:'w3',t:'Elektronik cihazları şarj et',tm:''}]
+};
+function renderList(items,cid){
+  const el=document.getElementById(cid);if(!el)return;el.innerHTML='';
+  const isWE=T.getDay()===0||T.getDay()===6;
+  if(cid==='l-hs'&&!isWE){el.innerHTML='<div class="woff">Hafta içi — haftasonu aktif olur</div>';return;}
+  items.forEach(item=>{
+    const done=!!S.checklist[item.k];
+    const div=document.createElement('div');div.className='ci2'+(done?' done':'');
+    div.innerHTML=`<div class="cb">${done?'✓':''}</div><div class="ct">${item.t}</div>${item.tm?`<div class="ctime">${item.tm}</div>`:''}`;
+    div.onclick=()=>{S.checklist[item.k]=!S.checklist[item.k];save();renderList(items,cid);};
+    el.appendChild(div);
+  });
+}
+function resetDay(){S.checklist={};S.su=0;save();renderList(routines.sab,'l-sab');renderList(routines.aks,'l-aks');renderList(routines.hs,'l-hs');renderSu();}
+renderList(routines.sab,'l-sab');renderList(routines.aks,'l-aks');renderList(routines.hs,'l-hs');
+
+// ══ GÜNLÜK GRID ════════════════════════════════════════════
+const gridCols=[{k:'su',l:'💧\nSu'},{k:'dis_sab',l:'🦷\nSab'},{k:'dis_aks',l:'🦷\nAkş'},{k:'ilac',l:'💊\nİlaç'},{k:'sebium',l:'🧴\nSeb'},{k:'plan',l:'📋\nPlan'},{k:'spor',l:'🏋️\nSpor'},{k:'kalori',l:'🍽️\nKal'},{k:'uyku',l:'😴\nUyku'}];
+function renderGunluk(){
+  const head=document.getElementById('dg-head');
+  const body=document.getElementById('dg-body');
+  if(!head||!body)return;
+  head.innerHTML='<div class="dgh">GÜN</div>'+gridCols.map(c=>`<div class="dgh">${c.l.replace('\n','<br>')}</div>`).join('');
+  body.innerHTML='';
+  const daysInMonth=new Date(T.getFullYear(),T.getMonth()+1,0).getDate();
+  for(let d=1;d<=daysInMonth;d++){
+    const dateKey=`${mStr}-${String(d).padStart(2,'0')}`;
+    const row=document.createElement('div');row.className='dg-row';
+    const dayEl=document.createElement('div');dayEl.className='dg-day'+(d===T.getDate()?' ':'');
+    dayEl.style.color=d===T.getDate()?'var(--y)':'var(--m)';dayEl.textContent=d;
+    row.appendChild(dayEl);
+    gridCols.forEach(col=>{
+      const cell=document.createElement('div');
+      const done=S.dailyGrid[dateKey]?.[col.k];
+      cell.className='dg-cell'+(done?' done':'')+(d===T.getDate()?' today-col':'');
+      cell.textContent=done?'✓':'';
+      cell.onclick=()=>{if(!S.dailyGrid[dateKey])S.dailyGrid[dateKey]={};S.dailyGrid[dateKey][col.k]=!S.dailyGrid[dateKey][col.k];save();renderGunluk();};
+      row.appendChild(cell);
+    });
+    body.appendChild(row);
+  }
+  renderKaloriToday();
+  renderKaloriHist();
+}
+
+// ══ KALORİ ═════════════════════════════════════════════════
+const kalTargets={cal:2200,p:150,c:220,f:70};
+function renderKaloriToday(){
+  const meals=S.kalori[tStr]||[];
+  const tot={cal:0,p:0,c:0,f:0};
+  meals.forEach(m=>{tot.cal+=Number(m.cal||0);tot.p+=Number(m.p||0);tot.c+=Number(m.c||0);tot.f+=Number(m.f||0);});
+  const bar=document.getElementById('kal-bar');if(!bar)return;
+  const items=[{k:'cal',l:'KALORİ',c:'var(--y)'},{k:'p',l:'PROTEİN',c:'var(--b)'},{k:'c',l:'KARB',c:'var(--g)'},{k:'f',l:'YAĞ',c:'var(--o)'}];
+  bar.innerHTML=items.map(x=>`<div class="kal-box"><div class="kal-val" style="color:${x.c}">${tot[x.k]}</div><div class="kal-lbl">${x.l} / ${kalTargets[x.k]}</div><div class="kal-prog"><div class="kal-fill" style="width:${Math.min(100,(tot[x.k]/kalTargets[x.k])*100)}%;background:${x.c}"></div></div></div>`).join('');
+  const tbody=document.getElementById('kal-body');if(!tbody)return;tbody.innerHTML='';
+  meals.forEach((m,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td><span class="tag bb">${m.meal}</span></td><td>${m.food}</td><td style="color:var(--y);font-family:'DM Mono',monospace">${m.cal}</td><td style="color:var(--b);font-family:'DM Mono',monospace">${m.p||0}</td><td style="color:var(--g);font-family:'DM Mono',monospace">${m.c||0}</td><td style="color:var(--o);font-family:'DM Mono',monospace">${m.f||0}</td><td><button class="del" onclick="delKal(${i})">✕</button></td>`;
+    tbody.appendChild(tr);
+  });
+}
+function renderKaloriHist(){
+  const tbody=document.getElementById('kal-hist');if(!tbody)return;tbody.innerHTML='';
+  const dates=Object.keys(S.kalori).sort().reverse().slice(0,7);
+  dates.forEach(date=>{
+    if(date===tStr)return;
+    const meals=S.kalori[date]||[];
+    const tot={cal:0,p:0,c:0,f:0};
+    meals.forEach(m=>{tot.cal+=Number(m.cal||0);tot.p+=Number(m.p||0);tot.c+=Number(m.c||0);tot.f+=Number(m.f||0);});
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td style="font-family:'DM Mono',monospace;font-size:9px;color:var(--m)">${date.slice(5)}</td><td style="color:var(--y);font-family:'DM Mono',monospace">${tot.cal}</td><td style="color:var(--b);font-family:'DM Mono',monospace">${tot.p}</td><td style="color:var(--g);font-family:'DM Mono',monospace">${tot.c}</td><td style="color:var(--o);font-family:'DM Mono',monospace">${tot.f}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+function saveKal(){
+  const food=document.getElementById('kl-food').value.trim();const cal=document.getElementById('kl-cal').value;
+  if(!food||!cal)return;
+  if(!S.kalori[tStr])S.kalori[tStr]=[];
+  S.kalori[tStr].push({meal:document.getElementById('kl-meal').value,food,cal:Number(cal),p:Number(document.getElementById('kl-p').value)||0,c:Number(document.getElementById('kl-c').value)||0,f:Number(document.getElementById('kl-f').value)||0});
+  save();cm('kal-modal');renderGunluk();
+  ['kl-food','kl-cal','kl-p','kl-c','kl-f'].forEach(id=>document.getElementById(id).value='');
+}
+function delKal(i){S.kalori[tStr].splice(i,1);save();renderKaloriToday();}
+
+// ══ FİLM ═══════════════════════════════════════════════════
+function renderFilm(){
+  const tbody=document.getElementById('film-body');if(!tbody)return;tbody.innerHTML='';
+  S.films.forEach((f,i)=>{
+    const stars='★'.repeat(f.rating||0)+'☆'.repeat(5-(f.rating||0));
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td style="color:var(--m);font-family:'DM Mono',monospace">${i+1}</td><td><div style="font-weight:600">${f.name}</div><div style="font-size:9px;color:var(--m);font-family:'DM Mono',monospace">${f.genre||''} ${f.year?'· '+f.year:''}</div></td><td style="color:var(--m);font-size:10px">${f.dir||''}</td><td style="font-family:'DM Mono',monospace;font-size:9px;color:var(--m)">${f.month||''}</td><td style="color:var(--gold);letter-spacing:1px;font-size:11px">${stars}</td><td><button class="del" onclick="delFilm(${i})">✕</button></td>`;
+    tbody.appendChild(tr);
+  });
+  const thisMonth=S.films.filter(f=>f.month&&f.month===mStr).length;
+  const thisYear=S.films.filter(f=>f.month&&f.month.startsWith(yStr)).length;
+  const ratings=S.films.filter(f=>f.rating>0).map(f=>f.rating);
+  const avg=ratings.length?(ratings.reduce((a,b)=>a+b,0)/ratings.length).toFixed(1):'—';
+  document.getElementById('fs-ay').textContent=thisMonth;
+  document.getElementById('fs-yil').textContent=thisYear;
+  document.getElementById('fs-top').textContent=S.films.length;
+  document.getElementById('fs-ort').textContent=avg;
+}
+function saveFilm(){
+  const name=document.getElementById('f-name').value.trim();if(!name)return;
+  S.films.push({name,dir:document.getElementById('f-dir').value,year:document.getElementById('f-year').value,genre:document.getElementById('f-genre').value,month:document.getElementById('f-month').value,rating:Number(document.getElementById('f-rating').value)});
+  S.film=S.films.filter(f=>f.month===mStr).length;
+  save();cm('film-modal');renderFilm();renderGoals();
+  ['f-name','f-dir','f-year'].forEach(id=>document.getElementById(id).value='');document.getElementById('f-rating').value='0';buildStars('f-stars-c','f-rating');
+}
+function delFilm(i){S.films.splice(i,1);S.film=S.films.filter(f=>f.month===mStr).length;save();renderFilm();renderGoals();}
+
+// ══ KİTAP ══════════════════════════════════════════════════
+function renderKitap(){
+  const tbody=document.getElementById('kitap-body');if(!tbody)return;tbody.innerHTML='';
+  S.books.forEach((b,i)=>{
+    const stars='★'.repeat(b.rating||0)+'☆'.repeat(5-(b.rating||0));
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td style="color:var(--m);font-family:'DM Mono',monospace">${i+1}</td><td><div style="font-weight:600">${b.name}</div><div style="font-size:9px;color:var(--m);font-family:'DM Mono',monospace">${b.cat||''}</div></td><td style="color:var(--m);font-size:10px">${b.author||''}</td><td style="font-family:'DM Mono',monospace;font-size:9px;color:var(--m)">${b.month||''}</td><td style="color:var(--gold);letter-spacing:1px;font-size:11px">${stars}</td><td><button class="del" onclick="delKitap(${i})">✕</button></td>`;
+    tbody.appendChild(tr);
+  });
+  const thisMonth=S.books.filter(b=>b.month===mStr).length;
+  const thisYear=S.books.filter(b=>b.month&&b.month.startsWith(yStr)).length;
+  const ratings=S.books.filter(b=>b.rating>0).map(b=>b.rating);
+  const avg=ratings.length?(ratings.reduce((a,b)=>a+b,0)/ratings.length).toFixed(1):'—';
+  document.getElementById('ks-ay').textContent=thisMonth;
+  document.getElementById('ks-yil').textContent=thisYear;
+  document.getElementById('ks-top').textContent=S.books.length;
+  document.getElementById('ks-ort').textContent=avg;
+  const cur=S.curBook;
+  const card=document.getElementById('cur-card');
+  if(cur&&cur.name){
+    const pct=cur.total>0?Math.round((cur.page/cur.total)*100):0;
+    const existing=card.querySelector('.abtn');
+    card.innerHTML=`<div style="font-size:13px;font-weight:700;margin-bottom:3px">${cur.name}</div><div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--m);margin-bottom:8px">${cur.author}</div><div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--m);margin-bottom:5px">Sayfa ${cur.page} / ${cur.total} — ${pct}%</div><div style="height:3px;background:var(--m2);border-radius:2px;overflow:hidden"><div style="height:100%;width:${pct}%;background:var(--b);border-radius:2px;transition:width .3s"></div></div>`;
+    const btn=document.createElement('button');btn.className='abtn';btn.style.marginTop='10px';btn.textContent='✏️ Güncelle';btn.onclick=()=>om('curbook-modal');
+    card.appendChild(btn);
+  }
+}
+function saveKitap(){
+  const name=document.getElementById('k-name').value.trim();if(!name)return;
+  S.books.push({name,author:document.getElementById('k-author').value,cat:document.getElementById('k-cat').value,month:document.getElementById('k-month').value,rating:Number(document.getElementById('k-rating').value)});
+  S.kitap=S.books.filter(b=>b.month===mStr).length;
+  save();cm('kitap-modal');renderKitap();renderGoals();
+  ['k-name','k-author'].forEach(id=>document.getElementById(id).value='');document.getElementById('k-rating').value='0';buildStars('k-stars-c','k-rating');
+}
+function delKitap(i){S.books.splice(i,1);S.kitap=S.books.filter(b=>b.month===mStr).length;save();renderKitap();renderGoals();}
+function saveCurBook(){
+  S.curBook={name:document.getElementById('cb-name').value,author:document.getElementById('cb-author').value,page:Number(document.getElementById('cb-page').value)||0,total:Number(document.getElementById('cb-total').value)||0};
+  save();cm('curbook-modal');renderKitap();
+}
+
+// ══ KARİYER ════════════════════════════════════════════════
+const learnings=[
+  {k:'excel',   n:'Excel',            c:'#e8ff47',sub:'Fonksiyonlar · Pivot · Dashboard · Makro'},
+  {k:'powerquery',n:'Power Query',    c:'#e8ff47',sub:'ETL · Veri temizleme · M dili'},
+  {k:'powerbi', n:'Power BI',         c:'#47c8ff',sub:'DAX · Raporlama · Dashboard (PL-300)'},
+  {k:'sap',     n:'SAP MM',           c:'#c847ff',sub:'Satınalma modülü — uzun vadeli'},
+  {k:'ielts',   n:'İngilizce / IELTS',c:'#ff6b47',sub:'B1→C1 · Speaking · Writing · Band 7+'},
+  {k:'dgs',     n:'DGS',              c:'#47ffb5',sub:'Yaz sınav hazırlığı — öncelikli'},
+  {k:'cips',    n:'CIPS Level 4',     c:'#47c8ff',sub:'Satınalma sertifikası · Obj+Constr resp'},
+  {k:'mba',     n:'MBA',              c:'#ffd447',sub:'Üniversite bitişi sonrası · Araştırma'},
+];
+function renderKariyer(){
+  const el=document.getElementById('learn-list');if(!el)return;el.innerHTML='';
+  learnings.forEach(item=>{
+    const pct=S.learning[item.k]||0;
+    const div=document.createElement('div');div.className='pi';
+    div.innerHTML=`<div class="ph2"><div class="pn">${item.n}</div><div class="pp" id="pp-${item.k}">${pct}%</div></div><div class="pb"><div class="pf" id="pf-${item.k}" style="width:${pct}%;background:${item.c}"></div></div><div class="ps2">${item.sub}</div><div class="pbtns"><button class="pbtn" onclick="adj('${item.k}',-10)">−10</button><button class="pbtn" onclick="adj('${item.k}',-5)">−5</button><button class="pbtn" onclick="adj('${item.k}',5)">+5</button><button class="pbtn" onclick="adj('${item.k}',10)">+10</button></div>`;
+    el.appendChild(div);
+  });
+
+  const tbody=document.getElementById('study-body');if(tbody){tbody.innerHTML='';
+  const thisMonthLogs=S.studyLog.filter(s=>s.date&&s.date.startsWith(mStr));
+  const totalMin=thisMonthLogs.reduce((a,b)=>a+Number(b.dur||0),0);
+  document.getElementById('study-total').textContent=totalMin;
+  S.studyLog.slice(-20).reverse().forEach((s,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td style="font-family:'DM Mono',monospace;font-size:9px;color:var(--m)">${s.date||''}</td><td><span class="tag bb">${s.area}</span></td><td style="font-family:'DM Mono',monospace;color:var(--g)">${s.dur} dk</td><td>${s.topic||''}</td><td><button class="del" onclick="delStudy(${S.studyLog.length-1-i})">✕</button></td>`;
+    tbody.appendChild(tr);
+  });}
+
+  const cipsCard=document.getElementById('cips-card');if(cipsCard){
+    cipsCard.innerHTML='';
+    S.cipsModules.forEach((mod,i)=>{
+      const div=document.createElement('div');div.style.cssText='display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)';
+      div.innerHTML=`<div style="font-size:16px;cursor:pointer" onclick="toggleCips(${i})">${mod.done?'✅':'⬜'}</div><div style="flex:1"><div style="font-size:11px;font-weight:600">${mod.name}</div><div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--m);margin-top:2px">${mod.format}</div></div>`;
+      cipsCard.appendChild(div);
+    });
+  }
+
+  const gl=document.getElementById('goals-list');if(gl){
+    gl.innerHTML='';
+    const priC={Yüksek:'var(--o)',Orta:'var(--b)',Düşük:'var(--m)'};
+    S.careerGoals.forEach((g,i)=>{
+      const div=document.createElement('div');div.style.cssText='display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--border)';
+      div.innerHTML=`<div style="flex:1"><div style="font-size:12px;font-weight:600">${g.title}</div><div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--m);margin-top:2px"><span style="color:${priC[g.pri]||'var(--m)'}">${g.pri}</span> · ${g.date||''}</div></div><button class="del" onclick="delGoal(${i})">✕</button>`;
+      gl.appendChild(div);
+    });
+    if(!S.careerGoals.length)gl.innerHTML='<div style="font-family:\'DM Mono\',monospace;font-size:10px;color:var(--m);padding:8px 0">Henüz hedef yok</div>';
+  }
+}
+function adj(k,d){S.learning[k]=Math.max(0,Math.min(100,(S.learning[k]||0)+d));const pp=document.getElementById('pp-'+k);const pf=document.getElementById('pf-'+k);if(pp)pp.textContent=S.learning[k]+'%';if(pf)pf.style.width=S.learning[k]+'%';save();}
+function toggleCips(i){S.cipsModules[i].done=!S.cipsModules[i].done;save();renderKariyer();}
+function saveStudy(){const dur=document.getElementById('st-dur').value;if(!dur)return;S.studyLog.push({date:document.getElementById('st-date').value,area:document.getElementById('st-area').value,dur:Number(dur),topic:document.getElementById('st-topic').value});save();cm('study-modal');renderKariyer();document.getElementById('st-dur').value='';document.getElementById('st-topic').value='';}
+function delStudy(i){S.studyLog.splice(i,1);save();renderKariyer();}
+function saveGoal(){const t=document.getElementById('cg-title').value.trim();if(!t)return;S.careerGoals.push({title:t,date:document.getElementById('cg-date').value,pri:document.getElementById('cg-pri').value});save();cm('goal-modal');renderKariyer();document.getElementById('cg-title').value='';}
+function delGoal(i){S.careerGoals.splice(i,1);save();renderKariyer();}
+
+// ══ SPOR ═══════════════════════════════════════════════════
+function getWeekStart(){const d=new Date(T);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.toISOString().slice(0,10);}
+const plan=[
+  {gun:'Gün 1 🦵',odak:'Alt Vücut + Kor',isinma:'3 dk atlama ipi',sure:'50-65 dk',ex:[
+    {n:1,e:'Goblet Squat',s:'4×12',k:'DB 25kg',d:'60sn',tip:'Her iki el tutuş — sağ kola yük yok'},
+    {n:2,e:'Romanian Deadlift',s:'4×10',k:'DB 15-20kg',d:'75sn',tip:'Sol el önde, sağ el hafif denge'},
+    {n:3,e:'Dumbbell Lunge',s:'3×10/bacak',k:'DB 10-15kg',d:'60sn',tip:'Sağ kolu zorlamama'},
+    {n:4,e:'Band Lateral Walk',s:'3×15/yön',k:'10kg Band',d:'45sn',tip:'Kollar rahat'},
+    {n:5,e:'Bulgarian Split Squat',s:'3×10/bacak',k:'DB',d:'75sn',tip:'Denge odaklı'},
+    {n:6,e:'Plank',s:'3×45sn',k:'—',d:'30sn',tip:'Sağ omuz nötral'},
+  ]},
+  {gun:'Gün 2 💪',odak:'Üst Vücut (Sol Ağırlıklı)',isinma:'2dk ip + omuz mobilite (sol)',sure:'45-55 dk',ex:[
+    {n:1,e:'Sol Tek Kol DB Press ⚠️',s:'4×12',k:'DB 10-15kg',d:'60sn',tip:'Sol kol odaklı, sağ yalnızca destek'},
+    {n:2,e:'Sol Tek Kol DB Row ⚠️',s:'4×12',k:'DB 15-20kg',d:'60sn',tip:'Sol çekiş, sağ el tezgaha destek'},
+    {n:3,e:'Band Chest Press',s:'3×15',k:'10kg Band',d:'45sn',tip:'Sağ taraf hafif direnç'},
+    {n:4,e:'Band Pull-Apart',s:'3×15',k:'10kg Band',d:'30sn',tip:'Sağ taraf kontrollü aralık'},
+    {n:5,e:'Sol Tek Kol Bicep Curl ⚠️',s:'3×12',k:'DB 8-12kg',d:'45sn',tip:'Sol odak'},
+    {n:6,e:'Tricep Band Pushdown',s:'3×15',k:'10kg Band',d:'30sn',tip:'Her iki kol eşit'},
+  ]},
+  {gun:'Gün 3 🔥',odak:'Tam Vücut + Kondisyon',isinma:'5dk ip interval (30sn hızlı/15sn yavaş)',sure:'55-70 dk',ex:[
+    {n:1,e:'DB Thruster Sol ⚠️',s:'3×10',k:'DB 8-12kg',d:'60sn',tip:'Sol kol press+squat kombinasyonu'},
+    {n:2,e:'Goblet Squat to Press',s:'3×12',k:'DB 10-15kg',d:'60sn',tip:'Her iki el tutuş'},
+    {n:3,e:'Band Squat + Row Kombo',s:'3×12',k:'20kg Band',d:'60sn',tip:'Squat+row, sağ kol orta direnç'},
+    {n:4,e:'Atlama İpi Interval',s:'5×45sn',k:'Atlama ipi',d:'15sn',tip:'45sn aktif/15sn dinlenme'},
+    {n:5,e:'DB Deadlift to High Pull ⚠️',s:'3×10',k:'DB 10-15kg',d:'60sn',tip:'Sol yüksek çekiş, sağ hafif tutuş'},
+  ]},
+];
+function renderSpor(){
+  const ws=getWeekStart();
+  const allKeys=Object.keys(S.sportDays).filter(k=>S.sportDays[k]);
+  const weekKeys=allKeys.filter(k=>k.split('_')[1]&&k.split('_')[1]>=ws.slice(0,10));
+  const monthKeys=allKeys.filter(k=>k.includes(mStr));
+  const yearKeys=allKeys.filter(k=>k.includes(yStr));
+  const thisWeek=['pzt','car','cum'].filter(d=>S.sportDays[d+'_'+mStr]).length;
+  document.getElementById('sp-w').textContent=thisWeek;
+  document.getElementById('sp-m').textContent=monthKeys.length;
+  document.getElementById('sp-y').textContent=yearKeys.length;
+  document.getElementById('sp-t').textContent=S.workouts.length;
+  renderSportPills('sp-page');
+
+  const log=document.getElementById('workout-log');if(!log)return;log.innerHTML='';
+  if(!S.workouts.length){log.innerHTML='<div style="font-family:\'DM Mono\',monospace;font-size:10px;color:var(--m);padding:8px 0">Henüz antrenman yok</div>';return;}
+  const typeC={'Üst Vücut':'bb','Alt Vücut':'bo','Full Body':'bg-g','Kardiyo':'by','Mobilite':'bd'};
+  S.workouts.slice(-15).reverse().forEach((w,i)=>{
+    const tc=typeC[w.type]||'bd';
+    const div=document.createElement('div');div.style.cssText='display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--border)';
+    div.innerHTML=`<div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--m);min-width:40px">${w.date||''}</div><div style="flex:1"><div style="font-size:11px;font-weight:600"><span class="tag ${tc}">${w.type}</span></div><div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--m);margin-top:2px">${w.dur?w.dur+' dk':''}${w.note?' · '+w.note:''}</div></div><button class="del" onclick="delWorkout(${S.workouts.length-1-i})">✕</button>`;
+    log.appendChild(div);
+  });
+
+  const pc=document.getElementById('plan-card');if(!pc)return;pc.innerHTML='';
+  plan.forEach(p=>{
+    const sec=document.createElement('div');sec.style.cssText='margin-bottom:16px';
+    sec.innerHTML=`<div style="font-size:12px;font-weight:700;color:var(--o);margin-bottom:4px">${p.gun} — ${p.odak}</div><div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--m);margin-bottom:8px">🔥 ${p.isinma} · ${p.sure}</div>`;
+    p.ex.forEach(e=>{
+      const row=document.createElement('div');row.style.cssText='display:flex;align-items:flex-start;gap:6px;padding:6px 0;border-bottom:1px solid var(--border)';
+      row.innerHTML=`<div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--m);min-width:16px">${e.n}.</div><div style="flex:1"><div style="font-size:11px;font-weight:600">${e.e}</div><div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--m);margin-top:1px">${e.s} · ${e.k} · ${e.d} dinlenme</div><div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--b);margin-top:1px">${e.tip}</div></div>`;
+      sec.appendChild(row);
+    });
+    pc.appendChild(sec);
+  });
+}
+function saveWorkout(){const dur=document.getElementById('w-dur').value;S.workouts.push({date:document.getElementById('w-date').value,type:document.getElementById('w-type').value,dur:Number(dur)||0,note:document.getElementById('w-note').value});save();cm('workout-modal');renderSpor();document.getElementById('w-dur').value='';document.getElementById('w-note').value='';}
+function delWorkout(i){S.workouts.splice(i,1);save();renderSpor();}
+
+// ══ YATIRIM ════════════════════════════════════════════════
+function fmtP(n){if(!n&&n!==0)return'—';if(n>=10000)return n.toLocaleString('en-US',{maximumFractionDigits:0});if(n>=100)return n.toFixed(2);if(n>=1)return n.toFixed(3);return n.toFixed(5);}
+function updateCard(sym,price,chg,tryRate){
+  const el=document.getElementById('pc-'+sym);if(!el)return;
+  el.classList.remove('loading');
+  const cc=chg>=0?'var(--g)':'var(--o)',cs=chg>=0?'+':'';
+  el.innerHTML=`<div class="psym">${sym}</div><div class="pval">$${fmtP(price)}</div><div class="pchg" style="color:${cc}">${cs}${Number(chg).toFixed(2)}%</div>${tryRate?`<div class="ptry">≈ ${Math.round(price*tryRate).toLocaleString('tr-TR')} ₺</div>`:''}`;
+  liveP[sym]=price;
+}
+async function fetchPrices(manual=false){
+  const icon=document.getElementById('rf-icon');if(icon)icon.innerHTML='<span class="spin">↻</span>';
+  let tryRate=null;
+  try{
+    for(const url of['https://api.frankfurter.app/latest?from=USD&to=TRY','https://open.er-api.com/v6/latest/USD']){
+      try{const r=await fetch(url);const d=await r.json();tryRate=d?.rates?.TRY||null;if(tryRate)break;}catch(e){}
+    }
+    usdTry=tryRate;
+    const tryEl=document.getElementById('usdtry');if(tryEl&&tryRate)tryEl.textContent=tryRate.toFixed(2)+' ₺';
+    const invTry=document.getElementById('inv-try');if(invTry&&tryRate)invTry.textContent=tryRate.toFixed(2);
+
+    const bp=[['BTC','BTCUSDT'],['ETH','ETHUSDT'],['SOL','SOLUSDT']];
+    await Promise.all(bp.map(async([sym,pair])=>{
+      try{const r=await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbol=${pair}`);const d=await r.json();if(d?.lastPrice)updateCard(sym,parseFloat(d.lastPrice),parseFloat(d.priceChangePercent),tryRate);}catch(e){}
+    }));
+
+    const etfs=['VOO','QQQM','JEPQ','SCHD'];
+    const yhUrl=`https://query2.finance.yahoo.com/v8/finance/spark?symbols=${etfs.join(',')}&range=5d&interval=1d`;
+    for(const proxy of[`https://corsproxy.io/?${encodeURIComponent(yhUrl)}`,`https://api.allorigins.win/raw?url=${encodeURIComponent(yhUrl)}`]){
+      try{
+        const r=await fetch(proxy,{signal:AbortSignal.timeout(8000)});const data=await r.json();
+        const results=data?.spark?.result||[];
+        if(results.length>0){results.forEach(item=>{const sym=item.symbol;const closes=(item?.response?.[0]?.indicators?.quote?.[0]?.close||[]).filter(Boolean);if(closes.length>=2){const prev=closes[closes.length-2],cur=closes[closes.length-1];updateCard(sym,cur,((cur-prev)/prev)*100,tryRate);}});break;}
+      }catch(e){}
+    }
+
+    const now=new Date();const tel=document.getElementById('price-time');if(tel)tel.textContent=now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0');
+    renderYatirim();
+  }catch(err){const tel=document.getElementById('price-time');if(tel&&manual)tel.textContent='Hata';}
+  if(icon)icon.innerHTML='↻';
+}
+function renderYatirim(){
+  const invList=document.getElementById('inv-list');if(!invList)return;invList.innerHTML='';
+  let totCost=0,totCur=0;
+  const PCOLS=['#e8ff47','#47c8ff','#ff6b47','#47ffb5','#c847ff','#ffd447','#ff47c8','#47a0ff'];
+  if(!S.investments.length){invList.innerHTML='<div style="font-family:\'DM Mono\',monospace;font-size:10px;color:var(--m);padding:4px 0">Henüz pozisyon yok</div>';}
+  else{
+    S.investments.forEach((inv,i)=>{
+      const sym=inv.symbol,qty=Number(inv.qty||0),cost=Number(inv.cost||0);
+      const cur=liveP[sym]||null;
+      const curVal=cur?cur*qty:null,costVal=cost*qty;
+      const plUSD=curVal!==null?curVal-costVal:null,plPct=plUSD!==null&&costVal>0?(plUSD/costVal)*100:null;
+      if(curVal!==null){totCost+=costVal;totCur+=curVal;}
+      const tc={'ETF':'by','Kripto':'bo','Hisse':'bb','Fon':'bg-g'}[inv.type]||'bb';
+      const plC=plUSD===null?'var(--m)':plUSD>=0?'var(--g)':'var(--o)';
+      const plStr=plUSD!==null?`${plUSD>=0?'+':''}$${fmtP(Math.abs(plUSD))} (${plPct>=0?'+':''}${plPct.toFixed(1)}%)`:cost?`Maliyet: $${fmtP(cost)}`:'';
+      const tryStr=curVal&&usdTry?'≈ '+Math.round(curVal*usdTry).toLocaleString('tr-TR')+' ₺':'';
+      const div=document.createElement('div');div.className='pr';
+      div.innerHTML=`<div><div class="pr-sym">${sym}</div><div><span class="tag ${tc}">${inv.type}</span></div></div><div class="pr-mid"><div class="pr-qty">${qty?qty+' adet':''} ${inv.note?'· '+inv.note:''}</div><div class="pr-qty">${inv.date||''}</div></div><div class="pr-val"><div class="pr-cur">${cur?'$'+fmtP(cur):'—'}</div><div class="pr-pl" style="color:${plC}">${plStr}</div><div class="pr-try">${tryStr}</div></div><button class="del" onclick="delInv(${i})">✕</button>`;
+      invList.appendChild(div);
+    });
+  }
+  const displayVal=totCur>0?totCur:totCost;
+  if(displayVal>0){
+    const valStr=usdTry?Math.round(displayVal*usdTry/1000)+'K₺':'$'+Math.round(displayVal);
+    document.getElementById('inv-total').innerHTML=`<span style="font-size:13px">${valStr}</span>`;
+    if(totCur>0&&totCost>0){const pl=totCur-totCost,pct=(pl/totCost)*100,c=pl>=0?'var(--g)':'var(--o)',s=pl>=0?'+':'';const pnl=document.getElementById('inv-pnl');if(pnl){pnl.style.display='';pnl.innerHTML=`<span style="color:${c};font-family:'DM Mono',monospace;font-size:10px">${s}${pct.toFixed(1)}% P&L</span>`;}}
+    else{const pnl=document.getElementById('inv-pnl');if(pnl){pnl.style.display='';pnl.innerHTML='<span style="font-family:\'DM Mono\',monospace;font-size:9px;color:var(--m)">fiyat bekleniyor</span>';}}
+  }
+  document.getElementById('inv-cnt').textContent=S.investments.length||'—';
+  renderPie();
+
+  const expBody=document.getElementById('exp-body');if(!expBody)return;expBody.innerHTML='';
+  const catC={Yiyecek:'bb',Ulaşım:'bg-g',Giyim:'by',Eğlence:'bo',Sağlık:'bg-g','Kitap/Kurs':'bd',Abonelik:'bd',Diğer:'bd'};
+  S.expenses.slice(-30).reverse().forEach((e,i)=>{
+    const tr=document.createElement('tr');const cc=catC[e.cat]||'bd';
+    tr.innerHTML=`<td style="font-family:'DM Mono',monospace;font-size:9px;color:var(--m)">${e.date||''}</td><td><span class="tag ${cc}">${e.cat}</span></td><td>${e.desc||''}</td><td style="font-family:'DM Mono',monospace;color:var(--o)">${Number(e.amt||0).toLocaleString('tr-TR')}</td><td><button class="del" onclick="delExp(${S.expenses.length-1-i})">✕</button></td>`;
+    expBody.appendChild(tr);
+  });
+}
+function renderPie(){
+  const card=document.getElementById('pie-card'),empty=document.getElementById('pie-empty');
+  if(!S.investments.length){if(card)card.style.display='none';if(empty)empty.style.display='';return;}
+  if(card)card.style.display='';if(empty)empty.style.display='none';
+  const COLS=['#e8ff47','#47c8ff','#ff6b47','#47ffb5','#c847ff','#ffd447','#ff47c8','#47a0ff'];
+  const slices=S.investments.map((inv,i)=>{
+    const qty=Number(inv.qty||0),cost=Number(inv.cost||0);
+    const price=liveP[inv.symbol]||cost;
+    return{label:inv.symbol,val:price*qty,color:COLS[i%COLS.length]};
+  }).filter(s=>s.val>0);
+  if(!slices.length)return;
+  const total=slices.reduce((a,b)=>a+b.val,0);
+  const canvas=document.getElementById('pie-canvas');if(!canvas)return;
+  const ctx=canvas.getContext('2d'),cx=130,cy=130,R=118,R2=R*.55;
+  ctx.clearRect(0,0,260,260);
+  let ang=-Math.PI/2;
+  slices.forEach(s=>{const a=(s.val/total)*2*Math.PI;ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,R,ang,ang+a);ctx.closePath();ctx.fillStyle=s.color;ctx.fill();ang+=a;});
+  ctx.beginPath();ctx.arc(cx,cy,R2,0,2*Math.PI);ctx.fillStyle='#111';ctx.fill();
+  ctx.fillStyle='#f0f0f0';ctx.font='bold 11px DM Mono,monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(slices.length+' POZ.',cx,cy);
+  const legend=document.getElementById('pie-legend');if(!legend)return;legend.innerHTML='';
+  slices.forEach(s=>{const pct=((s.val/total)*100).toFixed(1);const d=document.createElement('div');d.className='pleg';d.innerHTML=`<div style="width:10px;height:10px;border-radius:2px;background:${s.color};flex-shrink:0"></div><span style="color:#f0f0f0;font-weight:600">${s.label}</span><span style="color:var(--m)">${pct}%</span>`;legend.appendChild(d);});
+}
+function saveInv(){const sym=document.getElementById('iv-sym').value.trim();const qty=document.getElementById('iv-qty').value;if(!sym||!qty)return;S.investments.push({symbol:sym.toUpperCase(),type:document.getElementById('iv-type').value,qty:Number(qty),cost:Number(document.getElementById('iv-cost').value)||0,date:document.getElementById('iv-date').value,note:document.getElementById('iv-note').value});save();cm('inv-modal');renderYatirim();fetchPrices();['iv-sym','iv-qty','iv-cost','iv-note'].forEach(id=>document.getElementById(id).value='');}
+function delInv(i){S.investments.splice(i,1);save();renderYatirim();}
+function saveExp(){const amt=document.getElementById('ex-amt').value;if(!amt)return;S.expenses.push({date:document.getElementById('ex-date').value,cat:document.getElementById('ex-cat').value,desc:document.getElementById('ex-desc').value,amt:Number(amt)});save();cm('exp-modal');renderYatirim();document.getElementById('ex-desc').value='';document.getElementById('ex-amt').value='';}
+function delExp(i){S.expenses.splice(i,1);save();renderYatirim();}
+
+// ══ TAKSİT ═════════════════════════════════════════════════
+function renderTaksit(){
+  const list=document.getElementById('tak-list');if(!list)return;list.innerHTML='';
+  let totKalan=0,totMonthly=0;
+  const bankC={Akbank:'bo',İşbank:'bb',Enpara:'bg-g',DenizBank:'bd'};
+  if(!S.taksitler.length){list.innerHTML='<div style="font-family:\'DM Mono\',monospace;font-size:10px;color:var(--m);padding:4px 0">Henüz taksit yok</div>';}
+  else{
+    S.taksitler.forEach((t,i)=>{
+      const kalan=t.monthly*t.rem,bc=bankC[t.bank]||'bd';
+      totKalan+=kalan;totMonthly+=Number(t.monthly);
+      const div=document.createElement('div');div.className='tr2';
+      div.innerHTML=`<div><div class="tr2-name">${t.desc}</div><div class="tr2-sub"><span class="tag ${bc}">${t.bank}</span> · <span class="tag bd">${t.type}</span></div></div><div class="tr2-val"><div>${Number(t.monthly).toLocaleString('tr-TR')} ₺/ay</div><div class="tr2-rem">${t.rem} ay kalan · ${kalan.toLocaleString('tr-TR')} ₺</div></div><button class="del" onclick="delTak(${i})">✕</button>`;
+      list.appendChild(div);
+    });
+  }
+  document.getElementById('tak-total').textContent=totKalan>0?Math.round(totKalan).toLocaleString('tr-TR')+'₺':'—';
+  document.getElementById('tak-monthly').textContent=totMonthly>0?Math.round(totMonthly).toLocaleString('tr-TR')+'₺':'—';
+
+  const cal=document.getElementById('tak-cal');if(!cal)return;cal.innerHTML='';
+  const calEvents2=[
+    {day:11,label:'DenizBank + İşbank Ekstre',color:'bb'},
+    {day:17,label:'Akbank Ekstre',color:'bb'},
+    {day:21,label:'İşbank + DenizBank Ödeme',color:'bo'},
+    {day:27,label:'Akbank Ödeme',color:'bo'},
+  ];
+  calEvents2.forEach(ev=>{
+    const div=document.createElement('div');div.className='ci'+(ev.day<dom?' past':ev.day===dom?' today':' upcoming');
+    const bt=ev.day<dom?'TAMAM':ev.day===dom?'BUGÜN':'BEKLİYOR';
+    div.innerHTML=`<div class="cd">${String(ev.day).padStart(2,'0')}</div><div class="ci-inf"><div class="ci-t">${ev.label}</div></div><div class="badge ${ev.day<dom?'bd':ev.color}">${bt}</div>`;
+    cal.appendChild(div);
+  });
+}
+function saveTak(){const m=document.getElementById('tk-monthly').value,r=document.getElementById('tk-rem').value;if(!m||!r)return;S.taksitler.push({desc:document.getElementById('tk-desc').value,bank:document.getElementById('tk-bank').value,type:document.getElementById('tk-type').value,monthly:Number(m),rem:Number(r)});save();cm('tak-modal');renderTaksit();document.getElementById('tk-desc').value='';document.getElementById('tk-monthly').value='';document.getElementById('tk-rem').value='';}
+function delTak(i){S.taksitler.splice(i,1);save();renderTaksit();}
+
+// ══ AY DEĞERLENDİRME ═══════════════════════════════════════
+function renderReview(){
+  const auto=document.getElementById('review-auto');if(!auto)return;auto.innerHTML='';
+  const thisMonth=S.films.filter(f=>f.month===mStr).length;
+  const thisKitap=S.books.filter(b=>b.month===mStr).length;
+  const sporCount=Object.keys(S.sportDays).filter(k=>k.includes(mStr)&&S.sportDays[k]).length;
+  const studyMin=S.studyLog.filter(s=>s.date&&s.date.startsWith(mStr)).reduce((a,b)=>a+Number(b.dur||0),0);
+  const totExp=S.expenses.filter(e=>e.date&&e.date.startsWith(mStr)).reduce((a,b)=>a+Number(b.amt||0),0);
+  const kalDays=Object.keys(S.kalori).filter(d=>d.startsWith(mStr)).length;
+  const items=[
+    {icon:'🎬',label:'Film',val:thisMonth,suffix:'/ 4 hedef',color:'var(--y)'},
+    {icon:'📖',label:'Kitap',val:thisKitap,suffix:'/ 1 hedef',color:'var(--b)'},
+    {icon:'🏋️',label:'Spor',val:sporCount,suffix:'antrenman',color:'var(--o)'},
+    {icon:'📚',label:'Çalışma',val:studyMin,suffix:'dakika',color:'var(--p)'},
+    {icon:'💸',label:'Harcama',val:totExp.toLocaleString('tr-TR'),suffix:'₺',color:'var(--o)'},
+    {icon:'🍽️',label:'Kalori Takip',val:kalDays,suffix:'gün kayıt',color:'var(--g)'},
+  ];
+  items.forEach(item=>{
+    const div=document.createElement('div');div.style.cssText='display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)';
+    div.innerHTML=`<div style="font-size:18px">${item.icon}</div><div style="flex:1"><div style="font-size:11px;font-weight:600">${item.label}</div></div><div style="text-align:right"><div style="font-family:'DM Mono',monospace;font-size:16px;font-weight:500;color:${item.color}">${item.val}</div><div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--m)">${item.suffix}</div></div>`;
+    auto.appendChild(div);
+  });
+
+  const notes=document.getElementById('review-notes');if(!notes)return;notes.innerHTML='';
+  const savedNotes=S.reviews[mStr]||{};
+  const noteFields=[{k:'genel',l:'Genel değerlendirme'},{k:'basari',l:'Başarılar'},{k:'gelisim',l:'Geliştirilecekler'},{k:'odak',l:'Gelecek ay odak'},{k:'kariyer',l:'Kariyer notu'},{k:'medya',l:'Film / Kitap planı'}];
+  noteFields.forEach(({k,l})=>{
+    const div=document.createElement('div');div.style.cssText='margin-bottom:12px';
+    div.innerHTML=`<div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--m);margin-bottom:5px;letter-spacing:.5px">${l.toUpperCase()}</div><textarea id="note-${k}" style="width:100%;background:var(--surf2);border:1px solid var(--border);color:var(--text);font-family:'Syne',sans-serif;font-size:12px;padding:10px;border-radius:8px;outline:none;resize:none;height:70px" placeholder="...">${savedNotes[k]||''}</textarea>`;
+    notes.appendChild(div);
+  });
+
+  const hist=document.getElementById('review-hist');if(!hist)return;hist.innerHTML='';
+  const months=Object.keys(S.reviews).sort().reverse();
+  if(!months.length){hist.innerHTML='<div style="font-family:\'DM Mono\',monospace;font-size:10px;color:var(--m)">Henüz geçmiş ay yok</div>';return;}
+  months.slice(0,6).forEach(m=>{
+    const r=S.reviews[m];
+    const div=document.createElement('div');div.style.cssText='padding:8px 0;border-bottom:1px solid var(--border)';
+    div.innerHTML=`<div style="font-family:'DM Mono',monospace;font-size:10px;font-weight:600;color:var(--y)">${m}</div><div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--m);margin-top:3px">${r.genel?r.genel.slice(0,80)+'...':''}</div>`;
+    hist.appendChild(div);
+  });
+}
+function saveReview(){
+  if(!S.reviews[mStr])S.reviews[mStr]={};
+  ['genel','basari','gelisim','odak','kariyer','medya'].forEach(k=>{const el=document.getElementById('note-'+k);if(el)S.reviews[mStr][k]=el.value;});
+  save();alert('Ay değerlendirmesi kaydedildi ✓');
+}
+</script>
+</body>
+</html>
